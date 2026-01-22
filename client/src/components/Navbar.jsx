@@ -1,11 +1,14 @@
 import { useState } from 'react';
-import { NavLink, Link } from 'react-router-dom'; // Changed Link to NavLink for links
-import { FiMenu, FiX, FiShoppingBag, FiUser, FiSun, FiMoon } from 'react-icons/fi';
+import { NavLink, Link, useNavigate } from 'react-router-dom';
+import { FiMenu, FiX, FiShoppingBag, FiUser, FiSun, FiMoon, FiLogOut, FiSettings } from 'react-icons/fi';
 import { useTheme } from '../context/ThemeContext';
+import { useAuth } from '../context/AuthContext';
 
 const Navbar = () => {
   const [isOpen, setIsOpen] = useState(false);
   const { darkMode, toggleTheme } = useTheme();
+  const { user, logout, isAdmin } = useAuth(); // isAdmin now pulls from the .env logic
+  const navigate = useNavigate();
 
   const navLinks = [
     { name: 'Home', path: '/' },
@@ -15,12 +18,16 @@ const Navbar = () => {
     { name: 'Bracelets', path: '/category/bracelets' }
   ];
 
-  // Helper function to handle active link styling
+  const handleLogout = () => {
+    logout();
+    navigate('/login');
+  };
+
   const linkStyles = ({ isActive }) => 
-    `transition-all duration-300 font-medium hover:underline decoration-brand-pink underline-offset-8 ${
+    `transition-all duration-300 font-medium hover:underline decoration-brand-pink underline-offset-8 flex items-center gap-1 ${
       isActive 
-        ? 'text-brand-pink dark:text-brand-mint' // Color when clicked/active
-        : 'text-brand-plum dark:text-gray-200 hover:text-brand-pink' // Normal/Hover color
+        ? 'text-brand-pink dark:text-brand-mint' 
+        : 'text-brand-plum dark:text-gray-200 hover:text-brand-pink'
     }`;
 
   return (
@@ -35,25 +42,41 @@ const Navbar = () => {
           {/* Desktop Menu */}
           <div className="hidden md:flex space-x-8 items-center">
             {navLinks.map((link) => (
-              <NavLink 
-                key={link.name} 
-                to={link.path} 
-                className={linkStyles}
-              >
+              <NavLink key={link.name} to={link.path} className={linkStyles}>
                 {link.name}
               </NavLink>
             ))}
+            
           </div>
 
           {/* Icons & Theme Toggle */}
           <div className="flex items-center space-x-4">
+            
+            {isAdmin && (
+              <NavLink to="/admin" className={`hidden md:flex ${linkStyles}`}>
+                <FiSettings className=" animate-spin-slow" /> Dashboard
+              </NavLink>
+            )}
             <button onClick={toggleTheme} className="p-2 text-brand-plum dark:text-brand-mint hover:scale-110 transition-transform">
               {darkMode ? <FiSun size={22} /> : <FiMoon size={22} />}
             </button>
             
-            <NavLink to="/login" className={linkStyles}>
-              <FiUser size={22} />
-            </NavLink>
+            {user ? (
+              <div className="flex items-center gap-4">
+               
+                <button 
+                  onClick={handleLogout}
+                  className="p-2 text-brand-plum dark:text-gray-200 hover:text-red-500 transition-colors"
+                  title="Logout"
+                >
+                  <FiLogOut size={22} />
+                </button>
+              </div>
+            ) : (
+              <NavLink to="/login" className={linkStyles}>
+                <FiUser size={22} />
+              </NavLink>
+            )}
 
             <NavLink to="/cart" className={`relative ${linkStyles}`}>
               <FiShoppingBag size={22} />
@@ -62,10 +85,7 @@ const Navbar = () => {
               </span>
             </NavLink>
 
-            <button 
-              className="md:hidden p-2 text-brand-plum dark:text-gray-200"
-              onClick={() => setIsOpen(!isOpen)}
-            >
+            <button className="md:hidden p-2 text-brand-plum dark:text-gray-200" onClick={() => setIsOpen(!isOpen)}>
               {isOpen ? <FiX size={24} /> : <FiMenu size={24} />}
             </button>
           </div>
@@ -74,7 +94,7 @@ const Navbar = () => {
 
       {/* Mobile Sidebar */}
       {isOpen && (
-        <div className="md:hidden bg-white dark:bg-[#2D1F22] border-t dark:border-brand-plum shadow-lg animate-fadeIn">
+        <div className="md:hidden bg-white dark:bg-[#2D1F22] border-t dark:border-brand-plum shadow-lg">
           <div className="px-4 pt-2 pb-6 space-y-2">
             {navLinks.map((link) => (
               <NavLink
@@ -88,6 +108,12 @@ const Navbar = () => {
                 {link.name}
               </NavLink>
             ))}
+            
+            {isAdmin && (
+              <NavLink to="/admin" onClick={() => setIsOpen(false)} className="block px-3 py-4 text-brand-pink font-bold border-b border-brand-pink/20">
+                Admin Dashboard
+              </NavLink>
+            )}
           </div>
         </div>
       )}

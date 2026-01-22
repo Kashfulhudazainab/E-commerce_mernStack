@@ -1,0 +1,9 @@
+# server/.gitignore
+
+node_modules/
+.env
+.DS_Store
+dist/
+logs
+*.log
+npm-debug.log*

@@ -1,44 +1,69 @@
-import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
-import { ThemeProvider } from './context/ThemeContext'; // For the Dark/Light toggle
+import { Routes, Route } from 'react-router-dom';
+import { Outlet } from 'react-router-dom';
+
+// --- PUBLIC PAGES ---
+import HomePage from './pages/HomePage';
+import CategoryPage from './pages/CategoryPage';
+import ProductDetails from './pages/ProductDetails';
+import CartPage from './pages/CartPage';
+import LoginPage from './pages/LoginPage'
+import RegisterPage from './pages/RegisterPage'
+
+import NotFound from './pages/NotFound';
+
+// --- ADMIN PAGES ---
+import AdminLayout from './admin/layout/AdminLayout';
+import Dashboard from './admin/pages/Dashboard';
+import ManageProducts from './admin/pages/ManageProducts';
+import ManageOrders from './admin/pages/ManageOrders';
+import ManageComments from './admin/pages/ManageComments';
+import UserList from './admin/pages/UserList';
+
+import ProtectedRoute from './components/ProtectedRoute'
+// --- COMPONENTS ---
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 
-// Page Imports
-import HomePage from './pages/HomePage';
-import ProductDetails from './pages/ProductDetails';
-import CartPage from './pages/CartPage';
-import LoginPage from './pages/LoginPage';
-import RegisterPage from './pages/RegisterPage';
-import CategoryPage from './pages/CategoryPage';
+const PublicLayout = () => (
+  <div className="app-container flex flex-col min-h-screen">
+    <Navbar />
+    <main className="flex-grow">
+      <Outlet /> {/* This is where the public pages will render */}
+    </main>
+    <Footer />
+  </div>
+);
 
 function App() {
   return (
-    <ThemeProvider>
-      <Router>
-        <div className="flex flex-col min-h-screen bg-slate-50 dark:bg-[#3e282e] transition-colors duration-300">
-          {/* Navbar stays at the top of every page */}
-          <Navbar />
+    <Routes>
+      {/* PUBLIC ROUTES (With Navbar and Footer) */}
+      <Route element={<PublicLayout />}>
+        <Route path="/" element={<HomePage />} />
+        <Route path="/category/:id" element={<CategoryPage />} />
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="/register" element={<RegisterPage />} />
+        <Route path="/cart" element={<CartPage />} />
+        <Route path="/product/:id" element={<ProductDetails />} />
+        <Route path="*" element={<NotFound />} />
+      </Route>
 
-          {/* Main Content Area: Responsive padding for mobile vs desktop */}
-          <main className="flex-grow container mx-auto px-4 sm:px-6 lg:px-8 py-8">
-            <Routes>
-              {/* Public Routes */}
-              <Route path="/" element={<HomePage />} />
-              <Route path="/product/:id" element={<ProductDetails />} />
-              <Route path="/cart" element={<CartPage />} />
-              <Route path="/login" element={<LoginPage />} />
-              <Route path="/register" element={<RegisterPage />} />
-              <Route path="/category/:categoryName" element={<CategoryPage />} />
-              
-              {/* Optional: 404 Page */}
-              <Route path="*" element={<div className="text-center py-20 text-brand-plum">Page Not Found</div>} />
-            </Routes>
-          </main>
-
-          <Footer />
-        </div>
-      </Router>
-    </ThemeProvider>
+      {/* ADMIN ROUTES (No Navbar/Footer - Uses AdminLayout only) */}
+      <Route
+        path="/admin"
+        element={
+          <ProtectedRoute adminOnly={true}>
+            <AdminLayout />
+          </ProtectedRoute>
+        }
+      >
+        <Route index element={<Dashboard />} />
+        <Route path="products" element={<ManageProducts />} />
+        <Route path="comments" element={<ManageComments />} />
+        <Route path="orders" element={<ManageOrders />} />
+        <Route path="users" element={<UserList />} />
+      </Route>
+    </Routes>
   );
 }
 
