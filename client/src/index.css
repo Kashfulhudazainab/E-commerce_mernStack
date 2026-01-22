@@ -1,0 +1,35 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Use standard CSS variables for your brand colors if @apply keeps failing */
+:root {
+  --brand-plum: #845763;
+  --brand-pink: #E491A6;
+}
+
+body {
+  background-color: #f8fafc; /* light slate */
+  color: var(--brand-plum);
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(-10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.animate-fadeIn {
+  animation: fadeIn 0.3s ease-out forwards;
+}
+
+/* Custom Clip Path for the Hero Section Image Decor */
+.clip-path-hero {
+  clip-path: polygon(25% 0%, 100% 0%, 100% 100%, 0% 100%);
+}
+
+/* For browsers that don't support polygon, we can use a simpler left border */
+@media (min-width: 768px) {
+  .clip-path-hero {
+    background: linear-gradient(to right, transparent, rgba(228, 145, 166, 0.1));
+  }
+}
