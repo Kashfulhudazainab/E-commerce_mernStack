@@ -1,17 +1,46 @@
-import { useState } from 'react';
-import { FiEye, FiTruck, FiCheckCircle, FiXCircle } from 'react-icons/fi';
+import { useState, useEffect } from 'react';
+import { FiEye, FiTruck, FiCheckCircle, FiLoader, FiRefreshCw } from 'react-icons/fi';
+import { getAllOrdersAdmin, updateOrderStatus } from '../../api'; // Adjust path as needed
 
 const ManageOrders = () => {
-  // Initial dummy data for orders
-  const [orders] = useState([
-    { id: "#ORD-7701", customer: "Sophia L.", date: "Jan 21, 2026", total: 249.00, status: "Processing", items: 2 },
-    { id: "#ORD-7698", customer: "Emma R.", date: "Jan 20, 2026", total: 89.00, status: "Shipped", items: 1 },
-    { id: "#ORD-7695", customer: "Liam W.", date: "Jan 18, 2026", total: 520.00, status: "Delivered", items: 3 },
-  ]);
+  const [orders, setOrders] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [updatingId, setUpdatingId] = useState(null);
+
+  useEffect(() => {
+    fetchOrders();
+  }, []);
+
+  const fetchOrders = async () => {
+    try {
+      setLoading(true);
+      const data = await getAllOrdersAdmin();
+      setOrders(data);
+    } catch (err) {
+      console.error("Fetch error:", err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleUpdateStatus = async (id, newStatus) => {
+    try {
+      setUpdatingId(id);
+      await updateOrderStatus(id, newStatus);
+      // Update local state to reflect change immediately
+      setOrders(prev => prev.map(order => 
+        order._id === id ? { ...order, status: newStatus } : order
+      ));
+    } catch (err) {
+      alert("Failed to update status: " + err.message);
+    } finally {
+      setUpdatingId(null);
+    }
+  };
 
   const getStatusColor = (status) => {
     switch (status) {
-      case "Processing": return "text-amber-500 bg-amber-500/10";
+      case "Preparing": return "text-amber-500 bg-amber-500/10";
       case "Shipped": return "text-blue-500 bg-blue-500/10";
       case "Delivered": return "text-green-500 bg-green-500/10";
       default: return "text-gray-500 bg-gray-500/10";
@@ -22,6 +51,12 @@ const ManageOrders = () => {
     <div className="space-y-6">
       <div className="flex justify-between items-center">
         <h2 className="text-2xl font-serif text-brand-plum dark:text-white">Order Fulfillment</h2>
+        <button 
+          onClick={fetchOrders} 
+          className="p-2 text-brand-pink hover:rotate-180 transition-transform duration-500"
+        >
+          <FiRefreshCw size={20} />
+        </button>
       </div>
 
       <div className="bg-white dark:bg-white/5 rounded-[2rem] border border-gray-100 dark:border-white/10 overflow-hidden shadow-sm">
@@ -37,29 +72,65 @@ const ManageOrders = () => {
             </tr>
           </thead>
           <tbody className="divide-y divide-gray-100 dark:divide-white/5">
-            {orders.map((order) => (
-              <tr key={order.id} className="hover:bg-gray-50/50 dark:hover:bg-white/[0.02] transition-colors">
-                <td className="px-8 py-5 font-mono text-xs font-bold text-brand-plum dark:text-gray-300">{order.id}</td>
-                <td className="px-8 py-5 font-bold dark:text-white">{order.customer}</td>
-                <td className="px-8 py-5 text-gray-500 text-sm">{order.date}</td>
-                <td className="px-8 py-5 font-bold text-brand-pink">${order.total.toFixed(2)}</td>
-                <td className="px-8 py-5">
-                  <span className={`px-3 py-1 rounded-full text-[10px] font-bold uppercase ${getStatusColor(order.status)}`}>
-                    {order.status}
-                  </span>
-                </td>
-                <td className="px-8 py-5 text-right">
-                  <div className="flex justify-end gap-2">
-                    <button title="View Details" className="p-2 text-gray-400 hover:text-brand-plum dark:hover:text-white transition-colors">
-                      <FiEye size={18} />
-                    </button>
-                    <button title="Mark as Shipped" className="p-2 text-gray-400 hover:text-blue-500 transition-colors">
-                      <FiTruck size={18} />
-                    </button>
-                  </div>
+            {loading ? (
+              <tr>
+                <td colSpan="6" className="py-20 text-center text-gray-400 italic">
+                  <FiLoader className="animate-spin mx-auto mb-2" size={24}/>
+                  Loading vault orders...
                 </td>
               </tr>
-            ))}
+            ) : orders.length === 0 ? (
+              <tr>
+                <td colSpan="6" className="py-20 text-center text-gray-400 italic">No orders found.</td>
+              </tr>
+            ) : (
+              orders.map((order) => (
+                <tr key={order._id} className="hover:bg-gray-50/50 dark:hover:bg-white/[0.02] transition-colors">
+                  <td className="px-8 py-5 font-mono text-[10px] font-bold text-brand-plum dark:text-gray-400">
+                    #{order._id.substring(order._id.length - 6).toUpperCase()}
+                  </td>
+                  <td className="px-8 py-5">
+                    <div className="flex flex-col">
+                      <span className="font-bold dark:text-white text-sm">{order.user?.name || 'Guest'}</span>
+                      <span className="text-[10px] text-gray-400">{order.user?.email}</span>
+                    </div>
+                  </td>
+                  <td className="px-8 py-5 text-gray-500 text-xs">
+                    {new Date(order.createdAt).toLocaleDateString()}
+                  </td>
+                  <td className="px-8 py-5 font-bold text-brand-pink">${order.totalAmount.toFixed(2)}</td>
+                  <td className="px-8 py-5">
+                    <span className={`px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-tighter ${getStatusColor(order.status)}`}>
+                      {order.status}
+                    </span>
+                  </td>
+                  <td className="px-8 py-5 text-right">
+                    <div className="flex justify-end gap-2">
+                      {updatingId === order._id ? (
+                         <FiLoader className="animate-spin text-brand-pink m-2" />
+                      ) : (
+                        <>
+                          <button 
+                            onClick={() => handleUpdateStatus(order._id, "Shipped")}
+                            title="Mark as Shipped" 
+                            className="p-2 text-gray-400 hover:text-blue-500 transition-colors"
+                          >
+                            <FiTruck size={18} />
+                          </button>
+                          <button 
+                            onClick={() => handleUpdateStatus(order._id, "Delivered")}
+                            title="Mark as Delivered" 
+                            className="p-2 text-gray-400 hover:text-green-500 transition-colors"
+                          >
+                            <FiCheckCircle size={18} />
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  </td>
+                </tr>
+              ))
+            )}
           </tbody>
         </table>
       </div>

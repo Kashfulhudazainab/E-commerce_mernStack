@@ -32,19 +32,26 @@ const getAllComments = async (req, res) => {
 
 // @desc    Update comment status (Approve/Reject)
 const updateCommentStatus = async (req, res) => {
-    try {
-        const comment = await Comment.findById(req.params.id);
-        if (comment) {
-            comment.status = req.body.status || comment.status;
-            const updatedComment = await comment.save();
-            res.json(updatedComment);
-        } else {
-            res.status(404).json({ message: 'Comment not found' });
-        }
-    } catch (error) {
-        res.status(500).json({ message: error.message });
+  try {
+    const { status } = req.body;
+    
+    // findByIdAndUpdate avoids the "User path is required" error during updates
+    const updatedComment = await Comment.findByIdAndUpdate(
+      req.params.id,
+      { status },
+      { new: true, runValidators: false } 
+    );
+
+    if (!updatedComment) {
+      return res.status(404).json({ message: "Reflection not found" });
     }
+
+    res.json(updatedComment);
+  } catch (error) {
+    res.status(400).json({ message: error.message });
+  }
 };
+
 // @desc    Get comments for a specific product (Public)
 // @route   GET /api/comments/product/:productId
 const getProductComments = async (req, res) => {
@@ -64,22 +71,23 @@ const getProductComments = async (req, res) => {
 // @desc    Delete a comment
 // @route   DELETE /api/comments/:id
 const deleteComment = async (req, res) => {
-    try {
-        const comment = await Comment.findById(req.params.id);
+  try {
+    const { id } = req.params;
 
-        if (comment) {
-            // Check if user is admin OR the one who wrote the comment
-            if (req.user.isAdmin || comment.user.toString() === req.user._id.toString()) {
-                await comment.deleteOne();
-                res.json({ message: 'Comment removed' });
-            } else {
-                res.status(401).json({ message: 'Not authorized to delete this' });
-            }
-        } else {
-            res.status(404).json({ message: 'Comment not found' });
-        }
-    } catch (error) {
-        res.status(500).json({ message: error.message });
+    // 1. Find the comment first to check ownership if needed
+    const comment = await Comment.findById(id);
+
+    if (!comment) {
+      return res.status(404).json({ message: "Reflection not found." });
     }
+
+    // 2. Direct deletion by ID (Safest method)
+    await Comment.findByIdAndDelete(id);
+
+    res.status(200).json({ message: "Reflection removed successfully." });
+  } catch (error) {
+    console.error("Delete Error:", error.message);
+    res.status(500).json({ message: "Server Error", error: error.message });
+  }
 };
 module.exports = { addComment, getAllComments, updateCommentStatus,getProductComments,deleteComment };

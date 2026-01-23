@@ -30,9 +30,7 @@ const api = async (endpoint, { body, ...customConfig } = {}) => {
   throw new Error(data.message || 'Server Error');
 };
 
-/**
- * AUTHENTICATION (Route: /api/auth)
- */
+ 
 export const loginUser = (credentials) => api('/auth/login', { body: credentials });
 export const registerUser = (userData) => api('/auth/register', { body: userData });
 
@@ -59,13 +57,45 @@ export const getCategoryPreviews = () => api('/products/categories/previews');
 export const getRelatedProducts = (category, id) => 
   api(`/products/related?category=${category}&id=${id}`);
 
-// Comment Endpoints
-export const getCommentsByProduct = (productId) => api.get(`/comments/product/${productId}`);
-export const postComment = (commentData) => api.post('/comments', commentData);
-export const deleteComment = (id) => api.delete(`/comments/${id}`);
+export const getAllCommentsAdmin = () => api('/comments/admin');
 
-// Admin Comment Endpoints
-export const getAllCommentsAdmin = () => api.get('/comments/admin');
-export const updateCommentStatus = (id, status) => api.put(`/comments/${id}/status`, { status });
+export const getCommentsByProduct = (productId) => 
+  api(`/comments/product/${productId}`);
+
+// Must wrap commentData in a body object
+export const postComment = (commentData) => 
+  api('/comments', { method: 'POST', body: commentData });
+
+// Must specify DELETE method
+export const deleteComment = (id) => 
+  api(`/comments/${id}`, { method: 'DELETE' });
+
+// Must specify PUT method and wrap status in body
+export const updateCommentStatus = (id, status) => 
+  api(`/comments/${id}/status`, { method: 'PUT', body: { status } });
+
+/**
+ * ORDERS MANAGEMENT
+ */
+
+// 1. Create a new order (User)
+export const createOrder = (orderData) => 
+  api('/orders', { method: 'POST', body: orderData });
+
+// 2. Fetch logged-in user's order history (User)
+export const getMyOrders = () => 
+  api('/orders/myorders');
+
+// 3. Delete/Cancel an order if not shipped (User)
+export const deleteOrder = (id) => 
+  api(`/orders/${id}`, { method: 'DELETE' });
+
+// 4. Get every order in the system (Admin)
+export const getAllOrdersAdmin = () => 
+  api('/orders/admin/all');
+
+// 5. Update order status (Admin)
+export const updateOrderStatus = (id, status) => 
+  api(`/orders/${id}/status`, { method: 'PUT', body: { status } });
 
 export default api;

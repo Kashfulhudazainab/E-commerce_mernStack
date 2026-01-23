@@ -1,23 +1,30 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
+import { useCart } from '../context/CartContext'; // 1. Import Cart Context
 import { 
   getProductById, 
   getRelatedProducts, 
   getCommentsByProduct, 
   postComment 
-} from '../api'; // Ensure these match your api/index.js exports
+} from '../api'; 
 import { 
   FiStar, 
   FiMessageCircle, 
   FiArrowLeft, 
   FiSend, 
   FiLoader,
-  FiShoppingBag 
+  FiShoppingBag,
+  FiPlus,
+  FiMinus,
+  FiCheck
 } from 'react-icons/fi';
 
 const ProductDetails = () => {
   const { id } = useParams();
   const navigate = useNavigate();
+  
+  // --- Cart Context ---
+  const { addToCart } = useCart(); // 2. Access addToCart function
 
   // --- UI & Data States ---
   const [product, setProduct] = useState(null);
@@ -26,10 +33,12 @@ const ProductDetails = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
-  // --- Form States ---
+  // --- Form & Action States ---
   const [newComment, setNewComment] = useState("");
   const [userRating, setUserRating] = useState(5);
   const [submitting, setSubmitting] = useState(false);
+  const [quantity, setQuantity] = useState(1); // New State
+  const [isAdded, setIsAdded] = useState(false); // New State for button feedback
 
   // 1. Fetch Product and Reviews on Load
   useEffect(() => {
@@ -37,13 +46,10 @@ const ProductDetails = () => {
       try {
         setLoading(true);
         setError(null);
-        
-        // Fetch product details and product reviews in parallel
         const [productData, commentData] = await Promise.all([
           getProductById(id),
           getCommentsByProduct(id)
         ]);
-        
         setProduct(productData);
         setReviews(commentData);
       } catch (err) {
@@ -56,7 +62,7 @@ const ProductDetails = () => {
     fetchInitialData();
   }, [id]);
 
-  // 2. Fetch Related Products once Category is known
+  // 2. Fetch Related Products
   useEffect(() => {
     if (product) {
       const fetchRelated = async () => {
@@ -71,27 +77,32 @@ const ProductDetails = () => {
     }
   }, [product]);
 
-  // 3. Handle Review Submission
+  // 3. Handle Add to Cart
+  const handleAddToCart = () => {
+    if (!product || product.stock <= 0) return;
+    
+    addToCart(product, quantity); // 3. Call context function
+    
+    // UI Feedback logic
+    setIsAdded(true);
+   setTimeout(() => {
+    navigate('/cart'); // Ensure navigate is imported from 'react-router-dom'
+  }, 800)
+  };
+
+  // 4. Handle Review Submission
   const handlePostComment = async (e) => {
     e.preventDefault();
     if (!newComment.trim()) return;
-
     try {
       setSubmitting(true);
-      const reviewData = {
-        product: id,
-        rating: userRating,
-        content: newComment
-      };
-
+      const reviewData = { product: id, rating: userRating, content: newComment };
       const savedComment = await postComment(reviewData);
-      
-      // Update UI with new comment at the top
       setReviews(prev => [savedComment, ...prev]);
       setNewComment("");
       setUserRating(5);
     } catch (err) {
-      alert(err.response?.data?.message || "Please login to share your reflection.");
+      alert(err.message || "An error occurred.");
     } finally {
       setSubmitting(false);
     }
@@ -107,7 +118,7 @@ const ProductDetails = () => {
   if (error || !product) return (
     <div className="text-center py-40 bg-white dark:bg-[#0F0A0B] dark:text-white font-serif min-h-screen">
       <p className="text-2xl mb-4">{error || "Jewelry not found."}</p>
-      <Link to="/shop" className="text-brand-pink underline">Return to Collection</Link>
+      <Link to="/" className="text-brand-pink underline">Return to Collection</Link>
     </div>
   );
 
@@ -151,10 +162,45 @@ const ProductDetails = () => {
               </p>
             </div>
 
-            <div className="space-y-4">
-              <button className="w-full bg-brand-plum dark:bg-brand-pink text-white py-5 rounded-sm font-bold uppercase tracking-[0.2em] flex items-center justify-center gap-3 hover:bg-opacity-90 active:scale-[0.98] transition-all shadow-xl shadow-brand-plum/10">
-                <FiShoppingBag /> Add to Cart
+            {/* --- CART ACTIONS --- */}
+            <div className="space-y-6">
+              {/* Quantity Selector */}
+              <div className="flex items-center gap-4">
+                <span className="text-[10px] uppercase tracking-widest text-gray-400 font-bold">Quantity</span>
+                <div className="flex items-center border border-gray-100 dark:border-white/10 rounded-sm">
+                  <button 
+                    onClick={() => setQuantity(prev => Math.max(1, prev - 1))}
+                    className="p-3 hover:text-brand-pink transition-colors dark:text-gray-400"
+                  >
+                    <FiMinus size={14} />
+                  </button>
+                  <span className="w-12 text-center font-serif dark:text-white">{quantity}</span>
+                  <button 
+                    onClick={() => setQuantity(prev => Math.min(product.stock, prev + 1))}
+                    className="p-3 hover:text-brand-pink transition-colors dark:text-gray-400"
+                  >
+                    <FiPlus size={14} />
+                  </button>
+                </div>
+              </div>
+
+              {/* Add to Cart Button */}
+              <button 
+                onClick={handleAddToCart}
+                disabled={product.stock <= 0}
+                className={`w-full py-5 rounded-sm font-bold uppercase tracking-[0.2em] flex items-center justify-center gap-3 transition-all shadow-xl active:scale-[0.98]
+                  ${isAdded 
+                    ? 'bg-green-600 text-white' 
+                    : 'bg-brand-plum dark:bg-brand-pink text-white hover:bg-opacity-90 shadow-brand-plum/10'
+                  } disabled:bg-gray-300 disabled:cursor-not-allowed`}
+              >
+                {isAdded ? (
+                  <><FiCheck size={20} /> Added to Collection</>
+                ) : (
+                  <><FiShoppingBag /> {product.stock > 0 ? 'Add to Cart' : 'Out of Stock'}</>
+                )}
               </button>
+              
               <p className="text-[10px] text-center text-gray-400 dark:text-gray-500 uppercase tracking-widest">
                 Complimentary insured shipping on all orders
               </p>
@@ -197,14 +243,14 @@ const ProductDetails = () => {
                     value={newComment}
                     onChange={(e) => setNewComment(e.target.value)}
                     placeholder="Describe the light, the weight, the feel..."
-                    className="w-full bg-white dark:bg-[#0F0A0B] border border-gray-200 dark:border-white/10 rounded-sm p-4 text-sm focus:border-brand-pink outline-none dark:text-gray-200 transition-all placeholder:text-gray-400 dark:placeholder:text-gray-600"
+                    className="w-full bg-white dark:bg-[#0F0A0B] border border-gray-200 dark:border-white/10 rounded-sm p-4 text-sm focus:border-brand-pink outline-none dark:text-gray-200 transition-all"
                     rows="5"
                     required
                   />
                   <button 
                     disabled={submitting}
                     type="submit" 
-                    className="w-full bg-brand-plum dark:bg-white dark:text-brand-plum py-4 rounded-sm font-bold uppercase tracking-widest flex items-center justify-center gap-3 hover:bg-opacity-90 transition-all text-white disabled:opacity-50"
+                    className="w-full bg-brand-plum dark:bg-white dark:text-brand-plum py-4 rounded-sm font-bold uppercase tracking-widest flex items-center justify-center gap-3 text-white disabled:opacity-50"
                   >
                     {submitting ? "Posting..." : <><FiSend /> Post Reflection</>}
                   </button>
@@ -218,13 +264,13 @@ const ProductDetails = () => {
                 <div key={rev._id} className="group border-b border-gray-50 dark:border-white/5 pb-10 last:border-0">
                   <div className="flex justify-between items-start mb-4">
                     <div className="flex items-center gap-4">
-                      <div className="w-10 h-10 bg-brand-plum/5 dark:bg-brand-pink/10 rounded-full flex items-center justify-center text-brand-plum dark:text-brand-pink text-sm font-bold border border-brand-plum/10 dark:border-brand-pink/20 uppercase">
+                      <div className="w-10 h-10 bg-brand-plum/5 dark:bg-brand-pink/10 rounded-full flex items-center justify-center text-brand-plum dark:text-brand-pink text-sm font-bold">
                         {rev.userName ? rev.userName.charAt(0) : "G"}
                       </div>
                       <div>
                         <span className="block font-bold text-brand-plum dark:text-gray-100 text-lg leading-none">{rev.userName || "Guest User"}</span>
-                        <span className="text-[10px] text-gray-400 dark:text-gray-500 uppercase tracking-widest mt-1 block">
-                          {new Date(rev.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
+                        <span className="text-[10px] text-gray-400 mt-1 block uppercase">
+                          {new Date(rev.createdAt).toLocaleDateString()}
                         </span>
                       </div>
                     </div>
@@ -234,14 +280,10 @@ const ProductDetails = () => {
                       ))}
                     </div>
                   </div>
-                  <p className="text-gray-600 dark:text-gray-400 text-base leading-relaxed font-light italic pl-14">
-                    "{rev.content}"
-                  </p>
+                  <p className="text-gray-600 dark:text-gray-400 text-base italic pl-14">"{rev.content}"</p>
                 </div>
               )) : (
-                <div className="text-center py-10">
-                  <p className="text-gray-500 dark:text-gray-600 italic">No reflections yet. Be the first to share your thoughts.</p>
-                </div>
+                <div className="text-center py-10 italic text-gray-500">No reflections yet.</div>
               )}
             </div>
           </div>
@@ -250,15 +292,8 @@ const ProductDetails = () => {
         {/* --- RELATED PRODUCTS SECTION --- */}
         <div className="mt-32 pb-20">
           <div className="flex items-center justify-between mb-10 border-b border-gray-100 dark:border-white/5 pb-4">
-            <h2 className="text-2xl font-serif text-brand-plum dark:text-white uppercase tracking-widest italic">
-              You May Also Admire
-            </h2>
-            <Link 
-              to={`/category/${product.category}`} 
-              className="text-brand-pink text-sm font-bold hover:tracking-widest transition-all duration-300"
-            >
-              View Collection &rarr;
-            </Link>
+            <h2 className="text-2xl font-serif text-brand-plum dark:text-white uppercase italic">You May Also Admire</h2>
+            <Link to={`/category/${product.category}`} className="text-brand-pink text-sm font-bold">View Collection &rarr;</Link>
           </div>
 
           <div className="grid grid-cols-2 md:grid-cols-4 gap-8">
@@ -269,17 +304,11 @@ const ProductDetails = () => {
                 onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
                 className="group"
               >
-                <div className="aspect-[3/4] overflow-hidden bg-gray-50 dark:bg-[#1A1214] rounded-sm mb-4 border border-gray-100 dark:border-white/5 shadow-sm">
-                  <img
-                    src={item.image}
-                    alt={item.name}
-                    className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700"
-                  />
+                <div className="aspect-[3/4] overflow-hidden bg-gray-50 dark:bg-[#1A1214] rounded-sm mb-4 border border-gray-100 shadow-sm">
+                  <img src={item.image} alt={item.name} className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700" />
                 </div>
-                <h3 className="text-xs font-bold text-brand-plum dark:text-gray-200 uppercase tracking-widest mb-1 group-hover:text-brand-pink transition-colors">
-                  {item.name}
-                </h3>
-                <p className="text-brand-pink font-light tracking-tighter italic">${item.price}</p>
+                <h3 className="text-xs font-bold text-brand-plum dark:text-gray-200 uppercase mb-1 group-hover:text-brand-pink transition-colors">{item.name}</h3>
+                <p className="text-brand-pink font-light italic">${item.price}</p>
               </Link>
             ))}
           </div>

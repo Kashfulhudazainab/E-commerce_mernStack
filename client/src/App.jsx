@@ -34,6 +34,9 @@ const PublicLayout = () => (
   </div>
 );
 
+// ... other imports
+import ProfilePage from './pages/ProfilePage'; // 1. Import the page
+
 function App() {
   return (
     <Routes>
@@ -45,10 +48,21 @@ function App() {
         <Route path="/register" element={<RegisterPage />} />
         <Route path="/cart" element={<CartPage />} />
         <Route path="/product/:id" element={<ProductDetails />} />
+        
+        {/* 2. ADD THE PROTECTED PROFILE ROUTE HERE */}
+        <Route 
+          path="/profile" 
+          element={
+            <ProtectedRoute adminOnly={false}>
+              <ProfilePage />
+            </ProtectedRoute>
+          } 
+        />
+
         <Route path="*" element={<NotFound />} />
       </Route>
 
-      {/* ADMIN ROUTES (No Navbar/Footer - Uses AdminLayout only) */}
+      {/* ADMIN ROUTES */}
       <Route
         path="/admin"
         element={

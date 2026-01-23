@@ -135,20 +135,17 @@ const getCategoryPreviews = async (req, res) => {
 const getRelatedProducts = async (req, res) => {
   try {
     const { category, id } = req.query;
-    
-    // Find products in the same category, excluding the current product
-    const related = await Product.find({
-      category: category,
+    // Find products in same category but NOT the current product
+    const related = await Product.find({ 
+      category: category, 
       _id: { $ne: id } 
-    }).limit(4); // Limit to 4 items for the slider/grid
-
+    }).limit(4);
+    
     res.json(related);
   } catch (error) {
     res.status(500).json({ message: "Error fetching related products", error: error.message });
   }
 };
-
-
 
 // Update your exports at the bottom
 module.exports = { 
