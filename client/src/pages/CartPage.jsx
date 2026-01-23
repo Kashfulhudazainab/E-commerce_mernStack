@@ -111,7 +111,7 @@ const CartPage = () => {
         </div>
 
         <div className="bg-gray-50 dark:bg-white/5 p-8 rounded-3xl h-fit sticky top-24 border border-gray-100 dark:border-white/5">
-          <h2 className="text-xl font-bold text-brand-plum dark:text-white mb-6 uppercase tracking-wider text-sm">Order Summary</h2>
+          <h2 className=" font-bold text-brand-plum dark:text-white mb-6 uppercase tracking-wider text-sm">Order Summary</h2>
           <div className="space-y-4 border-b pb-6 dark:border-white/10">
             <div className="flex justify-between text-gray-600 dark:text-gray-400">
               <span>Subtotal</span>
