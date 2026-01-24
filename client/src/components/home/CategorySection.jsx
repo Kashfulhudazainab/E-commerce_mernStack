@@ -7,17 +7,25 @@ const CategorySection = () => {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const fetchPreviews = async () => {
-      try {
-        const data = await getCategoryPreviews();
-        // data looks like: [{ _id: "Earrings", productImage: "...", totalCount: 5 }, ...]
-        setCategories(data);
-      } catch (err) {
-        console.error("Failed to load category previews", err);
-      } finally {
-        setLoading(false);
-      }
-    };
+    // Inside your useEffect, modify the setCategories call:
+const fetchPreviews = async () => {
+  try {
+    const data = await getCategoryPreviews();
+    
+    // 1. Remove any potential duplicates from the API response
+    const uniqueCategories = Array.from(
+      new Map(data.map(item => [item._id.toLowerCase(), item])).values()
+    );
+
+    // 2. Only take the first 4
+    setCategories(uniqueCategories.slice(0, 4));
+    
+  } catch (err) {
+    console.error("Failed to load category previews", err);
+  } finally {
+    setLoading(false);
+  }
+};
     fetchPreviews();
   }, []);
 

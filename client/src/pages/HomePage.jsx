@@ -16,9 +16,12 @@ const HomePage = () => {
 useEffect(() => {
   const loadFeatured = async () => {
     try {
-      // The backend now handles the randomization and limiting to 6
       const data = await getFeaturedProducts();
-      setFeatured(data);
+      
+      // Sanitizer: Ensures no duplicate IDs enter the state
+      const uniqueData = Array.from(new Map(data.map(item => [item._id, item])).values());
+      setFeatured(uniqueData);
+      
     } catch (error) {
       console.error("Failed to fetch featured products", error);
     } finally {

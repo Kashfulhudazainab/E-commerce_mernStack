@@ -1,16 +1,30 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate,useLocation } from 'react-router-dom';
 import { useCart } from '../context/CartContext';
 import { createOrder } from '../api';
 import { FiTrash2, FiMinus, FiPlus, FiShoppingBag, FiLoader, FiCheckCircle, FiArrowRight } from 'react-icons/fi';
 
+// import { useAuth } from '../context/AuthContext'; // Import your auth hook
+
 const CartPage = () => {
   const { cart, removeFromCart, updateQuantity, totalPrice, setCart } = useCart();
+  // const { user } = useAuth(); // Get user status
   const navigate = useNavigate();
+  const location = useLocation(); // To remember where they came from
   const [isloading, setIsLoading] = useState(false);
-  const [isSuccess, setIsSuccess] = useState(false); // New Success State
+  const [isSuccess, setIsSuccess] = useState(false);
 
   const handleCheckout = async () => {
+    // 1. Check if token exists (Simple way if you don't use useAuth)
+    const token = localStorage.getItem('token'); 
+
+    if (!token) {
+      // 2. Redirect to login and save the cart path
+      // This allows the login page to navigate back here after success
+      navigate('/login', { state: { from: location.pathname } });
+      return;
+    }
+
     try {
       setIsLoading(true);
       const orderData = {
@@ -24,19 +38,21 @@ const CartPage = () => {
       };
 
       await createOrder(orderData);
-      
-      // Clear cart
       setCart([]);
       localStorage.removeItem('luxury_cart');
-      
-      // Trigger Success UI instead of alert
       setIsSuccess(true);
     } catch (error) {
-      alert(error.message || "Failed to place order.");
+      // Handle the case where the token might be expired
+      if (error.response?.status === 401) {
+        navigate('/login', { state: { from: location.pathname } });
+      } else {
+        alert(error.message || "Failed to place order.");
+      }
     } finally {
       setIsLoading(false);
     }
   };
+
 
   // --- SUCCESS UI ---
   if (isSuccess) {
