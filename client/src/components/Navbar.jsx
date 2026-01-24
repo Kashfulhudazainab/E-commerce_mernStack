@@ -14,6 +14,7 @@ const Navbar = () => {
 
   const navLinks = [
     { name: 'Home', path: '/' },
+    { name: 'About Us', path: '/about' },
     { name: 'Earrings', path: '/category/earrings' },
     { name: 'Necklaces', path: '/category/necklaces' },
     { name: 'Rings', path: '/category/rings' },
@@ -106,16 +107,30 @@ const Navbar = () => {
       </div>
 
      {/* Mobile Sidebar */}
+{/* Mobile Sidebar */}
 {isOpen && (
-  <div className="md:hidden bg-white dark:bg-[#2D1F22] border-t dark:border-brand-plum shadow-lg">
-    <div className="px-4 pt-2 pb-6 space-y-1">
-      {/* 1. Standard Category Links */}
+  <div className="md:hidden fixed inset-0 z-[60] flex flex-col bg-white dark:bg-[#1A1214] transition-colors duration-300">
+    
+    {/* 1. Header inside Menu (to allow closing) */}
+    <div className="flex justify-between items-center h-20 px-4 border-b dark:border-white/10">
+      <Link to="/" onClick={() => setIsOpen(false)} className="text-2xl font-serif font-bold text-brand-plum dark:text-brand-pink">
+        LUXE<span className="font-light italic">Jewels</span>
+      </Link>
+      <button onClick={() => setIsOpen(false)} className="p-2 text-brand-plum dark:text-gray-200">
+        <FiX size={28} />
+      </button>
+    </div>
+
+    {/* 2. Scrollable Content Area */}
+    <div className="flex-1 overflow-y-auto px-4 py-6 space-y-1 scrollbar-hide">
+      
+      {/* Category Links */}
       {navLinks.map((link) => (
         <NavLink
           key={link.name}
           to={link.path}
           onClick={() => setIsOpen(false)}
-          className={({ isActive }) => `block px-3 py-4 border-b border-gray-50 dark:border-brand-plum/20 font-medium ${
+          className={({ isActive }) => `block px-3 py-4 border-b border-gray-50 dark:border-white/5 font-medium text-lg ${
             isActive ? 'text-brand-pink' : 'text-brand-plum dark:text-gray-200'
           }`}
         >
@@ -123,14 +138,14 @@ const Navbar = () => {
         </NavLink>
       ))}
       
-      {/* 2. User Specific Links (Profile & Logout) */}
+      {/* User Actions */}
       {user ? (
         <>
           {!isAdmin && (
             <NavLink 
               to="/profile" 
               onClick={() => setIsOpen(false)}
-              className="block px-3 py-4 border-b border-gray-50 dark:border-brand-plum/20 text-brand-plum dark:text-gray-200 font-medium flex items-center gap-2"
+              className="block px-3 py-4 border-b border-gray-50 dark:border-white/5 text-brand-plum dark:text-gray-200 font-medium flex items-center gap-2 text-lg"
             >
               <FiUser size={20} /> My Profile
             </NavLink>
@@ -138,7 +153,7 @@ const Navbar = () => {
 
           <button 
             onClick={handleLogout}
-            className="w-full text-left px-3 py-4 border-b border-gray-50 dark:border-brand-plum/20 text-brand-plum dark:text-gray-200 font-medium flex items-center gap-2 hover:text-red-500 transition-colors"
+            className="w-full text-left px-3 py-4 border-b border-gray-50 dark:border-white/5 text-brand-plum dark:text-gray-200 font-medium flex items-center gap-2 hover:text-red-500 transition-colors text-lg"
           >
             <FiLogOut size={20} /> Logout
           </button>
@@ -147,28 +162,28 @@ const Navbar = () => {
         <NavLink 
           to="/login" 
           onClick={() => setIsOpen(false)}
-          className="block px-3 py-4 border-b border-gray-50 dark:border-brand-plum/20 text-brand-plum dark:text-gray-200 font-medium flex items-center gap-2"
+          className="block px-3 py-4 border-b border-gray-50 dark:border-white/5 text-brand-plum dark:text-gray-200 font-medium flex items-center gap-2 text-lg"
         >
           <FiUser size={20} /> Login / Register
         </NavLink>
       )}
 
-      {/* 3. Admin Link */}
+      {/* Admin Link */}
       {isAdmin && (
         <NavLink 
           to="/admin" 
           onClick={() => setIsOpen(false)} 
-          className="block px-3 py-4 text-brand-pink font-bold border-b border-brand-pink/20 flex items-center gap-2"
+          className="block px-3 py-4 text-brand-pink font-bold border-b border-brand-pink/20 flex items-center gap-2 text-lg"
         >
           <FiSettings /> Admin Dashboard
         </NavLink>
       )}
 
-      {/* 4. Cart Link (Stays at the bottom of mobile menu) */}
+      {/* Cart Link */}
       <NavLink 
         to="/cart" 
         onClick={() => setIsOpen(false)}
-        className="block px-3 py-4 text-brand-plum dark:text-gray-200 font-medium flex items-center gap-2 relative"
+        className="block px-3 py-4 text-brand-plum dark:text-gray-200 font-medium flex items-center gap-2 relative text-lg"
       >
         <div className="relative">
           <FiShoppingBag size={20} />

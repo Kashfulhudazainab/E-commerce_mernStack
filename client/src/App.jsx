@@ -8,7 +8,7 @@ import ProductDetails from './pages/ProductDetails';
 import CartPage from './pages/CartPage';
 import LoginPage from './pages/LoginPage'
 import RegisterPage from './pages/RegisterPage'
-
+import AboutPage from './pages/AboutPage'
 import NotFound from './pages/NotFound';
 
 // --- ADMIN PAGES ---
@@ -36,6 +36,9 @@ const PublicLayout = () => (
 
 // ... other imports
 import ProfilePage from './pages/ProfilePage'; // 1. Import the page
+import PrivacyPage from './pages/PrivacyPage';
+import TermsPage from './pages/TermsPage';
+import DeliveryPage from './pages/DeliveryPage';
 
 function App() {
   return (
@@ -48,7 +51,11 @@ function App() {
         <Route path="/register" element={<RegisterPage />} />
         <Route path="/cart" element={<CartPage />} />
         <Route path="/product/:id" element={<ProductDetails />} />
-        
+        <Route path='/privacy' element={<PrivacyPage/>}/>
+        <Route path='/terms' element={<TermsPage/>}/>
+        <Route path='/delivery' element={<DeliveryPage/>}/>
+        <Route path='/about' element={<AboutPage/>}/>
+
         {/* 2. ADD THE PROTECTED PROFILE ROUTE HERE */}
         <Route 
           path="/profile" 

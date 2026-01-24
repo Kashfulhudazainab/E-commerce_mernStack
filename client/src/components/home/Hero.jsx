@@ -21,7 +21,7 @@ const Hero = () => {
           
           <div className="pt-4">
             <Link 
-              to="/products" 
+              to="/category/all" 
               className="inline-block border-b-2 border-brand-plum dark:border-brand-pink pb-1 text-brand-plum dark:text-brand-pink font-serif text-xl hover:text-brand-moss hover:border-brand-moss transition-all italic"
             >
               Shop Now
