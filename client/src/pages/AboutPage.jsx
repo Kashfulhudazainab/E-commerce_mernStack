@@ -118,7 +118,8 @@ const AboutPage = () => {
       {/* 5. CTA: Direct to Shop */}
       <section className="py-24 text-center">
         <h2 className="text-3xl font-serif mb-8">Ready to find your masterpiece?</h2>
-        <Link        to="/category/all" 
+        <Link        
+        to="/category/all" 
           className="inline-block bg-brand-plum dark:bg-brand-pink text-white px-12 py-5 rounded-full font-bold uppercase tracking-[0.2em] shadow-2xl hover:scale-105 transition-transform"
         >
           Explore the Collection
