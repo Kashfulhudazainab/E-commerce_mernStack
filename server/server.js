@@ -16,7 +16,7 @@ const app = express();
 // Middlewares
 const allowedOrigins = [
   'http://localhost:5173', // For local development
-  'https://your-frontend-name.vercel.app' // Your future Vercel URL
+  'https://e-commerce-mern-stack-xb8h.vercel.app' // Your future Vercel URL
 ];
 
 app.use(cors({
